@@ -1,5 +1,32 @@
 # 山序 · 身体测评
 
+[![自动化测试](https://github.com/gituser-x/health-assessment/actions/workflows/test.yml/badge.svg)](https://github.com/gituser-x/health-assessment/actions/workflows/test.yml)
+
+## 评审入口
+
+- [打开山序测评](http://47.86.208.87:8084/) · [查看源码](https://github.com/gituser-x/health-assessment)
+- 从无痕窗口开始，可依次体验分步填写、关闭后恢复、免费结果和模拟支付。
+- 线上已支付 sessionId（仅含虚构样本）：`da30f96b7472e053369635e2b4981182c71ce210c99da80d462640d4a850843d`。在 PowerShell 中可以直接读取会员响应：
+
+```powershell
+curl.exe -fsS -b "sessionId=da30f96b7472e053369635e2b4981182c71ce210c99da80d462640d4a850843d" http://47.86.208.87:8084/api/result
+```
+
+### 对照题目验收
+
+|原题要求|实现及验收位置|
+|---|---|
+|体验竞品，设计可完成的 funnel|[参考入口](https://betterme-pilates.com/first-page-brand-palette?flow=2117) 首屏使用直接选择年龄的入口。山序以三张目标卡开始，按五步收集七项数据；桌面支持键盘选择，手机单列布局；进度、保存状态和解锁内容可见。|
+|逐步保存、匿名会话、恢复|GET/PATCH /api/assessment 和 HttpOnly Cookie；关闭标签页再进入的浏览器测试。|
+|服务端计算并持久化|提交事务内校验并写入 Result；固定 UTC 输入复算三项指标。|
+|订阅鉴权、差异化响应、模拟回调|检查免费响应的完整字段集合；同一会话 POST /pay 后重新读取；另一用户仍为免费。|
+|异常与并发、一键测试|npm test 启动隔离 PostgreSQL；含乱序、重复、并发写入、非法值、越界、提交竞争和刷新。|
+|Node.js、TypeScript、数据库、前端|Next.js App Router + Prisma + PostgreSQL；迁移随仓库交付。|
+|公网链接、GitHub、已付费凭据、回放|本节提供线上入口和付费样本；下方 API 文档给出从空会话到支付的完整 cURL。|
+|Schema 图、CI、AI 复盘|实体关系图、工作流状态以及设计取舍均在本页。|
+
+桌面测试还会让一次保存失败，再检验原选择和重试；手机测试会输入冲突目标体重并就地修正，随后模拟提交成功但读取结果失败，验证只重读报告即可继续付款。移动端的错误恢复与桌面键盘流程覆盖在 `e2e/funnel.spec.ts`。
+
 用五步填写生成一份匿名测评。关闭页面后可继续，同一会话可以模拟支付解锁完整报告。此版本以成年人和虚构数据做工程演示。
 
 ## 本机验收入口
@@ -112,7 +139,7 @@ BMI 为体重 kg 除以身高 m 的平方，保留一位小数。基础能量采
 | 并发提交、重复支付，以及两个用户的付费权限隔离                                  | 验证状态可重放，免费响应只含允许字段，另一个用户不会被一并解锁 |
 | Playwright 移动端宽度下填写、关闭标签页、恢复、付款、刷新                       | 验证用户入口和真实响应能组成完整闭环                           |
 
-GitHub Actions 配置在 .github/workflows/test.yml，每次 push 或 pull request 都会运行。目前的验证记录为本机执行。未覆盖真实扣费、退款与续期（题目为模拟支付）、临床预测精度（演示公式）、大规模压测及跨浏览器矩阵（两天范围优先验证核心一致性和权限）。
+GitHub Actions 配置在 .github/workflows/test.yml，每次 push 或 pull request 都会运行。可从页首状态徽章进入对应运行日志。未覆盖真实扣费、退款与续期（题目为模拟支付）、临床预测精度（演示公式）、大规模压测及跨浏览器矩阵（两天范围优先验证核心一致性和权限）。
 
 ## AI 协作复盘
 
@@ -122,4 +149,6 @@ AI 根据流程起草四张表的关系、Prisma Schema、迁移、事务处理�
 
 ## 线上交付
 
-本机验收后，在目标服务器配置 PostgreSQL 和 DATABASE_URL，执行 npm ci、npm run db:migrate、npm run build，以进程管理器运行 npm start，通过反向代理提供公网访问。部署完成后从外部验证完整问卷，再针对该公网 URL 运行 demo:paid 生成线上凭据。交付邮件需要填入实际公网链接、GitHub 链接及线上已支付 sessionId。本机凭据只对应本机数据库。
+云端使用独立的 Docker Compose 项目，应用映射到主机 8084，PostgreSQL 只在项目网络内可达，数据由命名卷保存。部署时在目标目录的 .env 中设置随机生成的 POSTGRES_PASSWORD（十六进制字符串），执行 docker compose up -d --build。应用启动时自动执行版本化迁移。当前入口使用 HTTP，评审请使用虚构数据；迁到 HTTPS 入口时应设置 COOKIE_SECURE=true。
+
+浏览器测试中曾出现一次错误的 AI 断言：按页面文字定位“保存暂时失败”，同时匹配到了可见提示和隐藏弹窗。查看真实浏览器的可访问性树后，将断言改为查询带有目标文字的可见 alert，保留对输入保留和重试成功的检查。
