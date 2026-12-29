@@ -281,3 +281,22 @@ dialog button{margin-top:6px}
   .goals b{margin:0}
   .direction{font-size:27px}
 }
+.full-report {margin-top:28px}
+.report-cover {padding:30px clamp(22px,4vw,46px);border-radius:20px 20px 0 0;color:#fffdf2;background:linear-gradient(90deg,#193f34 10%,#204b39ed 52%,#204b3940),url('/ridge.webp') center 71% / cover}
+.report-cover span {display:inline-block;color:#e3efb8;font-size:14px;font-weight:650}
+.report-cover h1 {margin:9px 0 6px;font-size:clamp(29px,5vw,48px)}
+.report-cover p,.profile-summary p {margin:0}
+.report-stats {display:grid;grid-template-columns:repeat(3,1fr);margin:0;background:#f0f2e3;border:1px solid #cdd6c1;border-radius:0 0 20px 20px;padding:22px 12px}
+.report-stats div {padding:0 16px;border-right:1px solid #c9d2bf}
+.report-stats div:last-child {border:0}
+.report-stats dt,.energy-lines dt {font-size:14px;color:#496043}
+.report-stats dd {margin:4px 0 0;font:600 clamp(19px,2.4vw,31px)/1.25 Georgia,serif;font-variant-numeric:tabular-nums}
+.report-columns {display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin:16px 0}
+.full-report section {background:#fffefa;border:1px solid #d5dacd;border-radius:16px;padding:24px}
+.full-report section h2 {font-size:22px}
+.full-report section p {margin:8px 0 14px}
+.stages,.energy-lines {list-style:none;padding:0;margin:0}
+.stages li,.energy-lines div {display:flex;gap:12px;align-items:baseline;border-top:1px solid #e0e4d7;padding:10px 0;font-variant-numeric:tabular-nums}
+.stages li span {min-width:4em;font-weight:650}.stages li time {font-size:14px;color:#52624f}.stages li b,.energy-lines dd {margin-left:auto;color:#244e40}
+.profile-summary small {color:#53654e}
+@media(max-width:740px){.report-columns{grid-template-columns:1fr}.report-stats{grid-template-columns:1fr 1fr;gap:12px;padding:15px 5px}.report-stats div{padding:0 10px;border:0}.report-stats div:last-child{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}.report-stats div:last-child dd{font-size:18px}.full-report section{padding:18px}.stages li{gap:6px}}

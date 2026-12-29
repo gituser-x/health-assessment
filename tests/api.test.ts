@@ -86,12 +86,18 @@ test("两个用户各自提交，支付前后严格检验响应字段与隔离",
   expect(preview.access).toBe("free");
   for (let i = 0; i < 2; i++)
     expect((await call(a, "/pay", "POST")).status).toBe(200);
-  expect(await result(a)).toEqual({
+  const full = await result(a);
+  expect(full).toMatchObject({
     access: "active",
     bmi: 24.7,
     kcal: 2248,
+    duration: 70,
+    profile: sample,
+    energy: {basal:1780, factor:1.375, maintenance:2448, adjustment:-200, kcal:2248},
     targetDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
   });
+  expect(full.milestones.map((point: {day:number}) => point.day)).toEqual([0,23,47,70]);
+  expect(full.milestones.at(-1)).toEqual({day:70, weight:75, date:full.targetDate});
   expect(await result(b)).toEqual(preview);
   expect((await call(a, "/api/assessment", "PATCH", { age: 31 })).status).toBe(
     409,

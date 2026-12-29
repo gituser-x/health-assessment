@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
 import { randomBytes, createHash } from "node:crypto";
-import { answers, assess, patch, steps } from "./model";
+import { answers, assess, patch, reportDetails, steps } from "./model";
 const cache = globalThis as typeof globalThis & { strideDb?: PrismaClient };
 const db = (cache.strideDb ??= new PrismaClient());
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -139,7 +139,10 @@ export const report = endpoint(async (req) => {
       bmi: r.bmi,
       message: "解锁摄入估算与目标日期",
     });
+  const assessment = record.assessment!;
+  const profile = answers.parse(Object.fromEntries(answers.keyof().options.map(k => [k,assessment[k]])));
   return json({
+    ...reportDetails(profile, r.targetDate),
     access: "active",
     bmi: r.bmi,
     kcal: r.kcal,

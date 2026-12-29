@@ -1,15 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { checkTarget, steps, type Answers } from "@/lib/model";
+import { FullReportView } from "./full-report";
+import { checkTarget, steps, type Answers, type FullReport } from "@/lib/model";
 
 type Key = keyof Answers;
 type Draft = Partial<Record<Key, string | number | null>>;
-type Report = {
-  access: "free" | "active";
-  bmi: number;
-  kcal?: number;
-  targetDate?: string;
-};
+type Report = {access:"free"; bmi:number} | FullReport;
 const sections = ["设定目标", "计算参数", "身体数据", "目标体重", "活动习惯"];
 const titles = [
   "你想怎样调整体重？",
@@ -127,7 +123,7 @@ export default function Page() {
         </strong>
         <span>个人健康测评</span>
       </header>
-      <div className="sheet">
+      {report?.access === "active" ? <FullReportView report={report}/> : <div className="sheet">
         <aside>
           <h1>
             从今天的身体，
@@ -156,31 +152,15 @@ export default function Page() {
             </>
           ) : report ? (
             <>
-              <h2>你的身体手记</h2>
-              <p>{report.access === "active" ? "完整报告已解锁，稍后可在本浏览器查看。" : "你的基础结果已准备好。"} </p>
-              <div className="metric">
+              <h2>免费版 · 身体测评预览</h2>
+              <p>先查看本次 BMI，完整报告可解锁能量明细和目标时间表。</p><div className="metric">
                 <small>身体质量指数 · BMI</small>
                 <strong>{report.bmi.toFixed(1)}</strong>
               </div>
-              {report.access === "free" ? (
-                <>
-                  <div className="preview"><h3>完整报告</h3>
-                  <ul><li>每日能量摄入估算 <small>kcal / 天</small></li><li>目标体重预测日期 <small>按本次目标估算</small></li></ul></div>
-                  <button onClick={() => modal.current?.showModal()}>
-                    查看解锁方式 →
-                  </button>
-                </>
-              ) : (
-                <div className="details">
-                  <p>
-                    每日摄入估算 <b>{report.kcal} kcal</b>
-                  </p>
-                  <p>
-                    预测目标日期 <b>{report.targetDate}</b>
-                  </p>
-                </div>
-              )}
-              <p className="note">
+              <div className="preview"><h3>待解锁内容</h3>
+  <ul><li>每日摄入与计算明细 <small>待解锁</small></li><li>目标日期与阶段体重 <small>待解锁</small></li><li>个人测评档案 <small>待解锁</small></li></ul>
+</div>
+<button onClick={() => modal.current?.showModal()}>查看解锁方式 →</button><p className="note">
                 模型演示，仅供了解估算方法。实际能量需求与体重变化因人而异。
               </p>
             </>
@@ -286,7 +266,7 @@ export default function Page() {
             {error && <p role="alert">{error}</p>}
           </dialog>
         </section>
-      </div>
+      </div>}
     </main>
   );
 }

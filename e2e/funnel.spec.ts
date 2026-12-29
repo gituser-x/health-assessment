@@ -28,10 +28,17 @@ test("手机宽度，关闭恢复，模拟支付，刷新后保留完整报告",
   await resumed.getByRole("button", { name: /生成我的报告/ }).click();
   await resumed.getByRole("button", {name:"重新读取报告"}).click();
   await expect(resumed.getByText("24.7")).toBeVisible();
+  await expect(resumed.getByRole("heading",{name:/免费版/})).toBeVisible();
+  await expect(resumed.getByRole("heading",{name:"目标体重时间表"})).toHaveCount(0);
   await resumed.getByRole("button", { name: /查看解锁方式/ }).click();
   await resumed.getByRole("button", { name: /模拟支付并解锁/ }).click();
   await expect(resumed.getByText("2248 kcal")).toBeVisible();
+  await expect(resumed.getByRole("heading",{name:"你的完整测评报告"})).toBeFocused();
+  await expect(resumed.getByRole("heading",{name:"目标体重时间表"})).toBeVisible();
+  await expect(resumed.getByRole("heading",{name:"摄入估算怎么算？"})).toBeVisible();
+  await expect(resumed.getByRole("button",{name:/查看解锁方式/})).toHaveCount(0);
   await resumed.reload();
+  await expect(resumed.getByRole("heading",{name:"你的完整测评报告"})).toBeVisible();
   await expect(resumed.getByText("2248 kcal")).toBeVisible();
 });
 

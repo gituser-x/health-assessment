@@ -68,7 +68,7 @@ npm run dev
 | GET /api/assessment         | 无                             | answers、从 0 开始的 step 和 status；step 为 5 表示字段均已填写，status 区分是否已提交 |
 | PATCH /api/assessment       | 一个或多个答案字段的 JSON 对象 | 200，saved 为 true；仅更新传入字段                                                     |
 | POST /api/assessment/submit | 无                             | 200，status 为 complete；重复提交返回相同状态                                          |
-| GET /api/result             | 无                             | 免费为 access、bmi、message；会员为 access、bmi、kcal、targetDate                      |
+| GET /api/result             | 无                             | 免费返回 access、bmi、message。会员返回 access、bmi、kcal、targetDate、duration、energy、milestones 和 profile。 |
 | POST /pay                   | 无                             | 200，subscription_status 为 active；重复回调保持已激活                                 |
 
 PATCH 接受 goal（lose、maintain、gain）、sex（female、male）、age（18–90 的整数）、height（120–230 cm）、weight 和 targetWeight（35–250 kg）、activity（low、regular、high）。数值以 JSON number 传输。每个步骤独立保存；只在最终提交时要求全部字段并验证目标方向。失败响应为 `{"error":"说明"}`：400 表示 JSON 无效，401 表示缺失或无效会话，403 表示写入来源不符，409 表示状态不允许操作，422 表示数据校验失败。
