@@ -1,0 +1,29 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stride
+      POSTGRES_DB: stride
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stride -d stride"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://stride:${POSTGRES_PASSWORD}@db:5432/stride
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8084}:3000"
+    command: ["sh","-c","node node_modules/prisma/build/index.js migrate deploy && exec node node_modules/next/dist/bin/next start -H 0.0.0.0"]
+volumes:
+  data:

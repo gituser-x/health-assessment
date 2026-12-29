@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { steps, type Answers } from "@/lib/model";
+import { checkTarget, steps, type Answers } from "@/lib/model";
 
 type Key = keyof Answers;
 type Draft = Partial<Record<Key, string | number | null>>;
@@ -67,6 +67,8 @@ export default function Page() {
     [error, setError] = useState("");
   const booted = useRef(false),
     modal = useRef<HTMLDialogElement>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [resumeNotice, setResumeNotice] = useState("");
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -82,6 +84,9 @@ export default function Page() {
     await api("/api/session", "POST");
     const saved = await api("/api/assessment");
     setDraft(saved.answers);
+    if (saved.status === "draft" && saved.step > 0)
+      setResumeNotice("已找回上次保存的答案，可继续填写。");
+    setSubmitted(saved.status === "complete");
     setStep(Math.min(saved.step, steps.length - 1));
     if (saved.status === "complete") setReport(await api("/api/result"));
     setReady(true);
@@ -93,15 +98,24 @@ export default function Page() {
     }
   }, []);
   async function next() {
+    if (submitted) {
+      setReport(await api("/api/result"));
+      return;
+    }
+    if (step === 3) {
+      checkTarget({goal: draft.goal as Answers["goal"], weight: Number(draft.weight), height: Number(draft.height), targetWeight: Number(draft.targetWeight)});
+    }
     const data = Object.fromEntries(
       steps[step].map((k) => [k, numbers[k] ? Number(draft[k]) : draft[k]]),
     );
     await api("/api/assessment", "PATCH", data);
+    setResumeNotice("");
     if (step < steps.length - 1) {
       setStep(step + 1);
       return;
     }
     await api("/api/assessment/submit", "POST");
+    setSubmitted(true);
     setReport(await api("/api/result"));
   }
   const index = report ? 5 : step + 1;
@@ -115,30 +129,22 @@ export default function Page() {
       </header>
       <div className="sheet">
         <aside>
-          <small>山序健康手记</small>
           <h1>
-            身体有数，
+            从今天的身体，
             <br />
-            目标有度。
+            看下一步。
           </h1>
           <p>
-            用五步记录当下，
-            <br />
-            读懂属于你的身体数据。
+            五步了解 BMI、每日能量需求与目标日期。
           </p>
-          <div aria-hidden="true" className="terrain">
-            <i />
-            <i />
-            <i />
-          </div>
-          <footer>匿名填写 · 进度自动保存</footer>
+          <footer>匿名填写 · 每步确认后保存</footer>
         </aside>
         <section>
           <div className="progress">
             <b>{report ? "测评报告" : sections[step]}</b>
             <span>{String(index).padStart(2, "0")} / 05</span>
           </div>
-          <div className="bars">
+          <div className="bars" role="progressbar" aria-label="测评进度" aria-valuenow={index} aria-valuemin={0} aria-valuemax={5}>
             {steps.map((_, i) => (
               <i key={i} className={i < index ? "on" : ""} />
             ))}
@@ -151,15 +157,15 @@ export default function Page() {
           ) : report ? (
             <>
               <h2>你的身体手记</h2>
-              <p>根据本次填写的数据生成。</p>
+              <p>{report.access === "active" ? "完整报告已解锁，稍后可在本浏览器查看。" : "你的基础结果已准备好。"} </p>
               <div className="metric">
                 <small>身体质量指数 · BMI</small>
                 <strong>{report.bmi.toFixed(1)}</strong>
               </div>
               {report.access === "free" ? (
                 <>
-                  <h3>完整测评包含</h3>
-                  <p>每日能量摄入估算与目标体重预测日期。</p>
+                  <div className="preview"><h3>完整报告</h3>
+                  <ul><li>每日能量摄入估算 <small>kcal / 天</small></li><li>目标体重预测日期 <small>按本次目标估算</small></li></ul></div>
                   <button onClick={() => modal.current?.showModal()}>
                     查看解锁方式 →
                   </button>
@@ -185,12 +191,14 @@ export default function Page() {
                 void run(next);
               }}
             >
-              <h2>{titles[step]}</h2>
+              {resumeNotice && <p role="status" className="resume">{resumeNotice}</p>}
+              <h2 id="question">{titles[step]}</h2>
               <p>{hints[step]}</p>
-              <fieldset disabled={busy}>
+              {step === 3 && <p className="context">当前 {draft.weight} kg · 已选{choices.goal?.find(([key])=>key===draft.goal)?.[1]}</p>}
+              <fieldset disabled={busy || submitted} aria-labelledby="question">
                 {steps[step].map((k) =>
                   choices[k] ? (
-                    <div className="options" key={k}>
+                    <div className={k === "goal" ? "options goals" : "options"} key={k}>
                       {choices[k]!.map(([v, label, help]) => (
                         <label className="choice" key={v}>
                           <input
@@ -201,6 +209,7 @@ export default function Page() {
                             checked={draft[k] === v}
                             onChange={() => setDraft({ ...draft, [k]: v })}
                           />
+                          {k === "goal" && <i className="direction" aria-hidden="true">{{lose:"↘",maintain:"→",gain:"↗"}[v]}</i>}
                           <span>
                             <b>{label}</b>
                             <small>{help}</small>
@@ -232,7 +241,7 @@ export default function Page() {
                   <button
                     type="button"
                     className="back"
-                    disabled={busy}
+                    disabled={busy || submitted}
                     onClick={() => {
                       setError("");
                       setStep(step - 1);
@@ -244,7 +253,7 @@ export default function Page() {
                 <button disabled={busy}>
                   {busy
                     ? "正在保存…"
-                    : step === 4
+                    : submitted ? "重新读取报告" : step === 4
                       ? "生成我的报告 →"
                       : "保存并继续 →"}
                 </button>
@@ -252,8 +261,8 @@ export default function Page() {
             </form>
           )}
           {error && <p role="alert">{error}</p>}
-          <dialog ref={modal}>
-            <h2>解锁完整测评</h2>
+          <dialog ref={modal} aria-labelledby="unlock-title">
+            <h2 id="unlock-title">解锁完整测评</h2>
             <p>本次为模拟支付，无需付款或提供银行卡信息。</p>
             <button
               disabled={busy}

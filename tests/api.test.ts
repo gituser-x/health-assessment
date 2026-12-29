@@ -1,4 +1,5 @@
-import { test, expect } from "vitest";
+import { test } from "node:test";
+import { expect } from "@playwright/test";
 import { sample } from "./fixture";
 const url = process.env.TEST_URL;
 async function session() {

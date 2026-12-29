@@ -22,17 +22,22 @@ export const steps = [
   ["targetWeight"],
   ["activity"],
 ] as const;
-export function assess(input: unknown, today = new Date()) {
-  const data = answers.parse(input);
+const goalDirection = { lose: -1, maintain: 0, gain: 1 };
+export function checkTarget(data: Pick<Answers, "goal" | "weight" | "height" | "targetWeight">) {
   const delta = data.targetWeight - data.weight;
-  const direction = { lose: -1, maintain: 0, gain: 1 }[data.goal];
-  if (Math.sign(delta) !== direction)
+  if (Math.sign(delta) !== goalDirection[data.goal])
     throw new Error("目标体重应与所选目标一致；维持体重时请填写当前体重。");
   const targetBmi = data.targetWeight / (data.height / 100) ** 2;
   if (delta !== 0 && (targetBmi < 18.5 || targetBmi > 30))
     throw new Error(
       "此演示仅为目标 BMI 在 18.5 至 30 之间的体重变化生成预测。",
     );
+}
+export function assess(input: unknown, today = new Date()) {
+  const data = answers.parse(input);
+  checkTarget(data);
+  const delta = data.targetWeight - data.weight;
+  const direction = goalDirection[data.goal];
   const bmi = Math.round((data.weight / (data.height / 100) ** 2) * 10) / 10;
   const base =
     10 * data.weight +

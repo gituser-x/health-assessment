@@ -42,7 +42,7 @@ async function main() {
       }
     }
     if (!ready) throw Error("等待测试应用超时");
-    run("node_modules/vitest/vitest.mjs", "run");
+    run("node_modules/tsx/dist/cli.mjs", "--test", "tests/model.test.ts", "tests/api.test.ts");
     run("node_modules/@playwright/test/cli.js", "test");
   } finally {
     if (app && app.exitCode === null) {
