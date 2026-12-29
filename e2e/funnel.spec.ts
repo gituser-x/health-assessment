@@ -45,7 +45,7 @@ test("桌面目标卡可用键盘选择，失败重试保留原选择", async ({
   await page.route("**/api/assessment", route => route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"保存暂时失败"})}), {times:1});
   const next = page.getByRole("button",{name:/保存并继续/});
   await next.click();
-  await expect(page.getByText("保存暂时失败")).toBeVisible();
+  await expect(page.getByRole("alert").filter({hasText:"保存暂时失败"})).toBeVisible();
   await expect(goal).toBeChecked();
   await next.click();
   await expect(page.getByRole("heading",{name:/性别参数/})).toBeVisible();
