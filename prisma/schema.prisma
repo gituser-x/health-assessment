@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Sex {
+  female
+  male
+}
+enum Goal {
+  lose
+  maintain
+  gain
+}
+enum Activity {
+  low
+  regular
+  high
+}
+enum Status {
+  draft
+  complete
+}
+enum SubscriptionStatus {
+  free
+  active
+}
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  sessionHash  String        @unique
+  createdAt    DateTime      @default(now())
+  assessment   Assessment?
+  subscription Subscription?
+}
+model Assessment {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sex          Sex?
+  goal         Goal?
+  age          Int?
+  height       Float?
+  weight       Float?
+  targetWeight Float?
+  activity     Activity?
+  status       Status   @default(draft)
+  updatedAt    DateTime @updatedAt
+  result       Result?
+}
+model Result {
+  assessmentId String     @id @db.Uuid
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  bmi          Float
+  kcal         Int
+  targetDate   DateTime   @db.Date
+  createdAt    DateTime   @default(now())
+}
+model Subscription {
+  userId String @id @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status SubscriptionStatus @default(free)
+  activatedAt DateTime?
+}
